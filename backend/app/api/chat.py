@@ -171,3 +171,89 @@ async def delete_conversation(conversation_id: str):
         del _conversations[conversation_id]
         return {"status": "deleted"}
     raise HTTPException(status_code=404, detail="Conversation not found")
+
+
+# ─── LangGraph 驱动的工作流端点 ───────────────────────────────────────────────
+
+from app.agents.langgraph_workflow import get_langgraph_workflow
+
+
+@router.post("/stream/langgraph")
+async def chat_stream_langgraph(request: ChatRequest):
+    """
+    LangGraph 驱动的 SSE 流式聊天端点。
+
+    相比 /chat/stream (手动调度版):
+    - LangGraph 原生并行: Send API 自动 fan-out
+    - Checkpoint 持久化: 中断后可恢复
+    - 更丰富的流事件: stage, domain, confidence, results 实时推送
+    """
+    if not request.conversation_id:
+        request.conversation_id = str(uuid.uuid4())
+
+    wf = get_langgraph_workflow()
+
+    async def event_generator():
+        try:
+            async for chunk in wf.stream(
+                query=request.query,
+                conversation_id=request.conversation_id,
+            ):
+                if isinstance(chunk, dict):
+                    stage = chunk.get("stage", "unknown")
+                    yield {
+                        "event": stage,
+                        "data": json.dumps({
+                            "event_type": stage,
+                            "content": chunk.get("content", ""),
+                            "metadata": {
+                                k: v for k, v in chunk.items() if k != "content"
+                            },
+                        }),
+                    }
+        except asyncio.CancelledError:
+            yield {
+                "event": "error",
+                "data": json.dumps({"event_type": "error", "content": "流已取消"}),
+            }
+        except Exception as e:
+            logger.exception(f"LangGraph 流错误: {e}")
+            yield {
+                "event": "error",
+                "data": json.dumps({"event_type": "error", "content": str(e)}),
+            }
+
+    return EventSourceResponse(event_generator())
+
+
+@router.post("/langgraph")
+async def chat_langgraph(request: ChatRequest) -> dict:
+    """
+    非流式 LangGraph 聊天端点。
+
+    执行完整工作流并返回最终状态。
+    """
+    if not request.conversation_id:
+        request.conversation_id = str(uuid.uuid4())
+
+    wf = get_langgraph_workflow()
+
+    try:
+        final_state = await wf.run(
+            query=request.query,
+            conversation_id=request.conversation_id,
+        )
+
+        return {
+            "conversation_id": request.conversation_id,
+            "answer": final_state.get("final_answer", ""),
+            "confidence": final_state.get("final_confidence", 0.0),
+            "citations": final_state.get("final_citations", []),
+            "expert_count": len(final_state.get("expert_outputs", [])),
+            "domains": final_state.get("required_domains", []),
+            "stage": final_state.get("current_stage", "done"),
+        }
+
+    except Exception as e:
+        logger.exception(f"LangGraph 执行失败: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
