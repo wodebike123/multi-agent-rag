@@ -1,0 +1,8 @@
+# Evaluation dependencies
+numpy>=1.26.0
+scikit-learn>=1.4.0
+pandas>=2.2.0
+openai>=1.12.0
+
+# For heuristic scoring (when LLM judge unavailable)
+scipy>=1.12.0

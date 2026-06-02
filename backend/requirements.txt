@@ -1,0 +1,66 @@
+# Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.25.0
+sse-starlette==1.8.2
+python-multipart==0.0.6
+
+# AI / LLM
+openai==1.12.0
+langchain==0.1.6
+langchain-openai==0.0.5
+langchain-community==0.0.19
+tiktoken==0.5.2
+
+# Embedding
+sentence-transformers==2.3.1
+FlagEmbedding==1.2.10
+
+# Vector Store
+qdrant-client==1.7.0
+
+# Graph Store
+neo4j==5.17.0
+
+# Keyword Search
+elasticsearch==8.12.0
+
+# Document Parsing
+pypdf2==3.0.1
+pdfplumber==0.10.3
+python-docx==1.1.0
+markdown==3.5.2
+beautifulsoup4==4.12.3
+lxml==5.1.0
+unstructured==0.12.4
+python-pptx==0.6.22
+openpyxl==3.1.2
+
+# Text Processing
+nltk==3.8.1
+jieba==0.42.1
+rank-bm25==0.2.2
+
+# Async & Caching
+redis==5.0.1
+httpx==0.26.0
+aiofiles==23.2.1
+
+# Monitoring
+prometheus-client==0.19.0
+prometheus-fastapi-instrumentator==6.1.0
+opentelemetry-api==1.22.0
+opentelemetry-sdk==1.22.0
+opentelemetry-instrumentation-fastapi==0.43b0
+
+# Utilities
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+tenacity==8.2.3
+loguru==0.7.2
+uuid7==0.9.1
+
+# Evaluation
+pandas==2.2.0
+numpy==1.26.3
+scikit-learn==1.4.0

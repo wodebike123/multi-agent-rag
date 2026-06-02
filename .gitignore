@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual env
+venv/
+.venv/
+env/
+
+# Environment
+.env
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node
+node_modules/
+.next/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data
+backend/data/uploads/
+backend/data/logs/
+
+# Docker volumes
+qdrant_data/
+neo4j_data/
+neo4j_logs/
+es_data/
+upload_data/
+
+# Evaluation results
+evaluation/results/
+
+# Logs
+*.log
+
+# Jupyter
+.ipynb_checkpoints/
