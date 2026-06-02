@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Send, Square, Sparkles, RotateCw, ChevronDown } from 'lucide-react';
+import { Send, Square, Sparkles, RotateCw } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { createChatStream, ChatRequest } from '../lib/api';
 
@@ -26,6 +26,18 @@ interface ChatProps {
   onConversationChange: (id: string) => void;
 }
 
+const STAGE_LABELS: Record<string, string> = {
+  connecting: '正在连接 Agent 工作流...',
+  planning: '规划器分析中...',
+  planning_done: '任务规划完成',
+  expert_start: '专家开始分析',
+  expert_retrieval_done: '检索完成',
+  expert_done: '专家分析完成',
+  summarizing: '总结器合成中...',
+  done: '回答完成',
+  error: '出错了',
+};
+
 export function Chat({ conversationId, onConversationChange }: ChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -38,7 +50,6 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, agentStatus]);
@@ -55,9 +66,8 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setIsStreaming(true);
-    setAgentStatus({ event_type: 'connecting', content: 'Connecting to agent workflow...' });
+    setAgentStatus({ event_type: 'connecting', content: '正在连接 Agent 工作流...' });
 
-    // Create a placeholder for the assistant response
     const assistantId = uuidv4();
     const assistantMessage: Message = {
       id: assistantId,
@@ -77,26 +87,19 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
     try {
       const abortController = await createChatStream(
         request,
-        // onEvent
         (event) => {
           setAgentStatus({
             event_type: event.event_type,
             agent_role: event.metadata?.agent_role,
-            content: event.content,
+            content: STAGE_LABELS[event.event_type] || event.content,
             metadata: event.metadata,
           });
 
-          // Update assistant message when we get final content
           if (event.event_type === 'done') {
             setMessages((prev) =>
               prev.map((msg) =>
                 msg.id === assistantId
-                  ? {
-                      ...msg,
-                      content: event.content,
-                      isStreaming: false,
-                      metadata: event.metadata,
-                    }
+                  ? { ...msg, content: event.content, isStreaming: false, metadata: event.metadata }
                   : msg
               )
             );
@@ -104,31 +107,22 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
             setAgentStatus(null);
           }
         },
-        // onError
         (error) => {
           setMessages((prev) =>
             prev.map((msg) =>
               msg.id === assistantId
-                ? {
-                    ...msg,
-                    content: `Error: ${error.message}. Please try again.`,
-                    isStreaming: false,
-                  }
+                ? { ...msg, content: `错误: ${error.message}，请重试。`, isStreaming: false }
                 : msg
             )
           );
           setIsStreaming(false);
           setAgentStatus({ event_type: 'error', content: error.message });
         },
-        // onComplete
-        () => {
-          setIsStreaming(false);
-        }
+        () => { setIsStreaming(false); }
       );
 
       abortRef.current = abortController;
 
-      // Set conversation ID if new
       if (!conversationId) {
         onConversationChange(uuidv4());
       }
@@ -153,10 +147,10 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Chat header */}
+      {/* 对话顶栏 */}
       <div className="px-6 py-3 border-b border-gray-200 bg-white flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h2 className="font-semibold text-gray-800">RAG Chat</h2>
+          <h2 className="font-semibold text-gray-800">智能对话</h2>
           <div className="flex items-center gap-2 text-xs">
             <label className="flex items-center gap-1 cursor-pointer">
               <input
@@ -165,7 +159,7 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
                 onChange={(e) => setDeepResearch(e.target.checked)}
                 className="rounded"
               />
-              Deep Research
+              深度研究
             </label>
             <select
               value={expertCount}
@@ -173,7 +167,7 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
               className="border rounded px-1 py-0.5 text-xs"
             >
               {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>{n} Expert{n > 1 ? 's' : ''}</option>
+                <option key={n} value={n}>{n} 位专家</option>
               ))}
             </select>
           </div>
@@ -183,12 +177,12 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
             onClick={() => setMessages([])}
             className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1"
           >
-            <RotateCw size={14} /> Clear
+            <RotateCw size={14} /> 清空
           </button>
         )}
       </div>
 
-      {/* Agent status bar */}
+      {/* Agent 状态栏 */}
       {agentStatus && (
         <div className={`px-4 py-2 text-sm border-b ${
           agentStatus.event_type === 'error'
@@ -202,21 +196,19 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
               <Sparkles size={14} className="animate-pulse" />
             )}
             <span className="font-medium">
-              {agentStatus.agent_role
-                ? `${agentStatus.agent_role.toUpperCase()}`
-                : agentStatus.event_type}
+              {agentStatus.agent_role ? agentStatus.agent_role.toUpperCase() : ''}
             </span>
             <span className="text-gray-500">— {agentStatus.content}</span>
             {agentStatus.metadata?.confidence !== undefined && (
               <span className="ml-auto text-xs font-medium">
-                Confidence: {(agentStatus.metadata.confidence * 100).toFixed(0)}%
+                置信度: {(agentStatus.metadata.confidence * 100).toFixed(0)}%
               </span>
             )}
           </div>
         </div>
       )}
 
-      {/* Messages area */}
+      {/* 消息区 */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {messages.length === 0 && (
           <div className="flex items-center justify-center h-full">
@@ -225,28 +217,27 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
                 <Sparkles size={28} className="text-white" />
               </div>
               <h3 className="text-lg font-semibold text-gray-700 mb-2">
-                Multi-Agent RAG System
+                多智能体 RAG 问答
               </h3>
               <p className="text-sm text-gray-500 mb-4">
-                Ask complex questions and get answers powered by a team of AI agents.
-                Upload documents to expand the knowledge base.
+                提出复杂问题，由多个 AI Agent 协作回答。上传文档后即可基于知识库提问。
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs text-gray-400">
                 <div className="border rounded-lg p-3 text-left hover:border-blue-200 cursor-pointer"
-                     onClick={() => setInput('Explain the key concepts in my documents')}>
-                  📄 Explain my documents
+                     onClick={() => setInput('解释文档中的关键概念')}>
+                  📄 解释文档内容
                 </div>
                 <div className="border rounded-lg p-3 text-left hover:border-blue-200 cursor-pointer"
-                     onClick={() => setInput('Compare and contrast the main ideas')}>
-                  🔍 Compare concepts
+                     onClick={() => setInput('对比文档中的主要观点')}>
+                  🔍 对比分析
                 </div>
                 <div className="border rounded-lg p-3 text-left hover:border-blue-200 cursor-pointer"
-                     onClick={() => setInput('What are the relationships between the key topics?')}>
-                  🕸️ Find relationships
+                     onClick={() => setInput('这些主题之间有什么关联？')}>
+                  🕸️ 关系发现
                 </div>
                 <div className="border rounded-lg p-3 text-left hover:border-blue-200 cursor-pointer"
-                     onClick={() => setDeepResearch(true); setInput('Deep-dive into the most important aspects')}>
-                  🔬 Deep research
+                     onClick={() => { setDeepResearch(true); setInput('深入分析文档中最核心的内容'); }}>
+                  🔬 深度研究
                 </div>
               </div>
             </div>
@@ -276,12 +267,12 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
               )}
               {msg.metadata?.confidence !== undefined && !msg.isStreaming && (
                 <div className="mt-2 pt-2 border-t border-gray-200 text-xs text-gray-400 flex items-center gap-3">
-                  <span>Confidence: {(msg.metadata.confidence * 100).toFixed(0)}%</span>
+                  <span>置信度: {(msg.metadata.confidence * 100).toFixed(0)}%</span>
                   {msg.metadata.citations?.length > 0 && (
-                    <span>{msg.metadata.citations.length} citations</span>
+                    <span>{msg.metadata.citations.length} 条引用</span>
                   )}
                   {msg.metadata.total_latency_ms && (
-                    <span>{(msg.metadata.total_latency_ms / 1000).toFixed(1)}s</span>
+                    <span>耗时 {(msg.metadata.total_latency_ms / 1000).toFixed(1)}s</span>
                   )}
                 </div>
               )}
@@ -292,7 +283,7 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input area */}
+      {/* 输入区 */}
       <div className="border-t border-gray-200 p-4 bg-white">
         <div className="flex items-end gap-3 max-w-4xl mx-auto">
           <div className="flex-1 relative">
@@ -302,15 +293,13 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask a question about your documents..."
+              placeholder="基于文档提问..."
               disabled={isStreaming}
               className="w-full border border-gray-300 rounded-xl px-4 py-3 pr-12 text-sm
                          focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
                          disabled:bg-gray-50 disabled:text-gray-400"
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
-              ↵
-            </span>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">↵</span>
           </div>
           {isStreaming ? (
             <button
@@ -318,7 +307,7 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
               className="bg-red-500 hover:bg-red-600 text-white rounded-xl px-4 py-3
                          flex items-center gap-2 transition-colors flex-shrink-0"
             >
-              <Square size={16} fill="white" /> Stop
+              <Square size={16} fill="white" /> 停止
             </button>
           ) : (
             <button
@@ -327,7 +316,7 @@ export function Chat({ conversationId, onConversationChange }: ChatProps) {
               className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-xl px-4 py-3
                          flex items-center gap-2 transition-colors flex-shrink-0"
             >
-              <Send size={16} /> Send
+              <Send size={16} /> 发送
             </button>
           )}
         </div>

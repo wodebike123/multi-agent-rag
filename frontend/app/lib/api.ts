@@ -1,5 +1,5 @@
 /**
- * API client for the Multi-Agent RAG backend.
+ * 多智能体 RAG 系统 — 前端 API 客户端
  */
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -45,92 +45,73 @@ export interface HealthStatus {
   uptime_seconds: number;
 }
 
-/**
- * Upload a document file.
- */
+/** 上传文档文件 */
 export async function uploadDocument(file: File): Promise<DocumentUploadResponse> {
   const formData = new FormData();
   formData.append('file', file);
-
   const response = await fetch(`${API_BASE}/api/v1/documents/upload`, {
     method: 'POST',
     body: formData,
   });
-
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.detail || 'Upload failed');
+    throw new Error(error.detail || '上传失败');
   }
-
   return response.json();
 }
 
-/**
- * Get documents list.
- */
+/** 获取文档列表 */
 export async function listDocuments(): Promise<any> {
   const response = await fetch(`${API_BASE}/api/v1/documents/`);
   return response.json();
 }
 
-/**
- * Delete a document.
- */
+/** 删除文档 */
 export async function deleteDocument(documentId: string): Promise<void> {
   const response = await fetch(`${API_BASE}/api/v1/documents/${documentId}`, {
     method: 'DELETE',
   });
-  if (!response.ok) {
-    throw new Error('Delete failed');
-  }
+  if (!response.ok) throw new Error('删除失败');
 }
 
-/**
- * Non-streaming chat.
- */
+/** 非流式聊天 */
 export async function chat(request: ChatRequest): Promise<any> {
   const response = await fetch(`${API_BASE}/api/v1/chat/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
   });
-
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.detail || 'Chat failed');
+    throw new Error(error.detail || '对话失败');
   }
-
   return response.json();
 }
 
-/**
- * Get health status.
- */
+/** 健康检查 */
 export async function getHealth(): Promise<HealthStatus> {
   const response = await fetch(`${API_BASE}/health`);
   return response.json();
 }
 
-/**
- * Get metrics snapshot.
- */
+/** 获取指标快照 */
 export async function getMetrics(): Promise<MetricsSnapshot> {
   const response = await fetch(`${API_BASE}/health/metrics`);
   return response.json();
 }
 
-/**
- * Create SSE URL for streaming chat.
- */
+/** 构建 SSE 流式 URL */
 export function createSSEUrl(request: ChatRequest): string {
-  const params = new URLSearchParams();
-  // SSE via POST isn't directly supported by EventSource, so we use fetch+stream
-  // The actual SSE connection uses POST with the request body
   return `${API_BASE}/api/v1/chat/stream`;
 }
 
 /**
- * Create streaming chat using fetch with ReadableStream.
+ * 通过 fetch + ReadableStream 实现 SSE 流式聊天。
+ *
+ * @param onEvent   — 收到 SSE 事件时的回调
+ * @param onError   — 出错时的回调
+ * @param onComplete — 流结束时的回调
+ * @returns AbortController，用于中断流
  */
 export async function createChatStream(
   request: ChatRequest,
@@ -148,14 +129,10 @@ export async function createChatStream(
       signal: controller.signal,
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const reader = response.body?.getReader();
-    if (!reader) {
-      throw new Error('No response body');
-    }
+    if (!reader) throw new Error('无响应体');
 
     const decoder = new TextDecoder();
     let buffer = '';
@@ -173,9 +150,7 @@ export async function createChatStream(
           try {
             const data = JSON.parse(line.slice(6));
             onEvent(data);
-          } catch {
-            // Skip unparseable lines
-          }
+          } catch { /* 跳过无法解析的行 */ }
         }
       }
     }

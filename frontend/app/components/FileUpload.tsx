@@ -22,7 +22,6 @@ export function FileUpload() {
   const [uploading, setUploading] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  // Load existing documents
   useEffect(() => {
     loadDocuments();
   }, []);
@@ -31,9 +30,7 @@ export function FileUpload() {
     try {
       const data = await listDocuments();
       setUploadedDocs(data.documents || []);
-    } catch {
-      // Backend may not be available
-    }
+    } catch { /* 后端可能未启动 */ }
   };
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -66,13 +63,10 @@ export function FileUpload() {
 
     try {
       const result = await uploadDocument(file);
-      setUploadedDocs((prev) => [
-        { ...result, filename: file.name },
-        ...prev,
-      ]);
+      setUploadedDocs((prev) => [{ ...result, filename: file.name }, ...prev]);
       setFiles((prev) => prev.filter((f) => f.name + f.size !== key));
     } catch (err: any) {
-      setError(err.message || 'Upload failed');
+      setError(err.message || '上传失败');
     } finally {
       setUploading((prev) => prev.filter((k) => k !== key));
     }
@@ -93,9 +87,9 @@ export function FileUpload() {
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-6">
-      <h2 className="text-lg font-semibold text-gray-800 mb-4">Document Management</h2>
+      <h2 className="text-lg font-semibold text-gray-800 mb-4">文档管理</h2>
 
-      {/* Upload zone */}
+      {/* 上传区 */}
       <div
         className={`upload-zone mb-6 ${isDragging ? 'dragging' : ''}`}
         onDragOver={handleDragOver}
@@ -113,35 +107,33 @@ export function FileUpload() {
         />
         <Upload size={40} className="mx-auto mb-3 text-gray-400" />
         <p className="text-sm font-medium text-gray-600">
-          Drop documents here or click to browse
+          拖拽文件到此处，或点击选择
         </p>
         <p className="text-xs text-gray-400 mt-1">
-          Supports PDF, DOCX, Markdown, HTML, PPTX, XLSX, CSV
+          支持 PDF、DOCX、Markdown、HTML、PPTX、XLSX、CSV
         </p>
       </div>
 
-      {/* Error */}
+      {/* 错误提示 */}
       {error && (
         <div className="bg-red-50 text-red-700 px-4 py-3 rounded-lg text-sm mb-4 flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError(null)}>
-            <XCircle size={16} />
-          </button>
+          <button onClick={() => setError(null)}><XCircle size={16} /></button>
         </div>
       )}
 
-      {/* Pending files */}
+      {/* 待上传 */}
       {files.length > 0 && (
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-gray-700">
-              Pending Uploads ({files.length})
+              待上传 ({files.length})
             </h3>
             <button
               onClick={handleUploadAll}
               className="text-sm text-blue-600 hover:text-blue-700 font-medium"
             >
-              Upload All
+              全部上传
             </button>
           </div>
           <div className="space-y-2">
@@ -149,27 +141,19 @@ export function FileUpload() {
               const key = file.name + file.size;
               const isUploading = uploading.includes(key);
               return (
-                <div
-                  key={key}
-                  className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3"
-                >
+                <div key={key} className="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3">
                   <div className="flex items-center gap-3">
                     <FileText size={18} className="text-gray-400" />
                     <div>
                       <p className="text-sm font-medium text-gray-700">{file.name}</p>
-                      <p className="text-xs text-gray-400">
-                        {(file.size / 1024).toFixed(1)} KB
-                      </p>
+                      <p className="text-xs text-gray-400">{(file.size / 1024).toFixed(1)} KB</p>
                     </div>
                   </div>
                   {isUploading ? (
                     <Loader2 size={18} className="animate-spin text-blue-500" />
                   ) : (
-                    <button
-                      onClick={() => handleUpload(file)}
-                      className="text-blue-600 hover:text-blue-700 text-sm"
-                    >
-                      Upload
+                    <button onClick={() => handleUpload(file)} className="text-blue-600 hover:text-blue-700 text-sm">
+                      上传
                     </button>
                   )}
                 </div>
@@ -179,41 +163,31 @@ export function FileUpload() {
         </div>
       )}
 
-      {/* Uploaded documents */}
+      {/* 已上传文档 */}
       <div>
         <h3 className="text-sm font-medium text-gray-700 mb-2">
-          Processed Documents ({uploadedDocs.length})
+          已处理文档 ({uploadedDocs.length})
         </h3>
         {uploadedDocs.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-8">
-            No documents uploaded yet. Upload documents to build your knowledge base.
+            暂无文档。上传文档以构建知识库。
           </p>
         ) : (
           <div className="space-y-2">
             {uploadedDocs.map((doc) => (
-              <div
-                key={doc.document_id}
-                className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-4 py-3"
-              >
+              <div key={doc.document_id} className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-4 py-3">
                 <div className="flex items-center gap-3">
                   <CheckCircle size={18} className="text-green-500" />
                   <div>
                     <p className="text-sm font-medium text-gray-700">{doc.filename}</p>
                     <p className="text-xs text-gray-400">
-                      {doc.chunk_count} chunks · {doc.entities_extracted} entities ·{' '}
-                      {doc.relations_extracted} relations ·{' '}
-                      {(doc.processing_time_ms / 1000).toFixed(1)}s
+                      {doc.chunk_count} 块 · {doc.entities_extracted} 实体 · {doc.relations_extracted} 关系 · {(doc.processing_time_ms / 1000).toFixed(1)}s
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs px-2 py-1 bg-gray-100 rounded-full text-gray-500 uppercase">
-                    {doc.format}
-                  </span>
-                  <button
-                    onClick={() => handleDelete(doc.document_id)}
-                    className="text-gray-400 hover:text-red-500 transition-colors"
-                  >
+                  <span className="text-xs px-2 py-1 bg-gray-100 rounded-full text-gray-500 uppercase">{doc.format}</span>
+                  <button onClick={() => handleDelete(doc.document_id)} className="text-gray-400 hover:text-red-500 transition-colors">
                     <Trash2 size={16} />
                   </button>
                 </div>

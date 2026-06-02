@@ -14,15 +14,15 @@ export default function Home() {
   const [conversationId, setConversationId] = useState<string | null>(null);
 
   const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'chat', label: 'Chat', icon: <MessageSquare size={18} /> },
-    { key: 'upload', label: 'Documents', icon: <Upload size={18} /> },
-    { key: 'flow', label: 'Agent Flow', icon: <Activity size={18} /> },
-    { key: 'metrics', label: 'Metrics', icon: <BarChart3 size={18} /> },
+    { key: 'chat', label: '💬 对话', icon: <MessageSquare size={18} /> },
+    { key: 'upload', label: '📄 文档', icon: <Upload size={18} /> },
+    { key: 'flow', label: '🔀 工作流', icon: <Activity size={18} /> },
+    { key: 'metrics', label: '📊 指标', icon: <BarChart3 size={18} /> },
   ];
 
   return (
     <div className="flex w-full h-full">
-      {/* Sidebar */}
+      {/* 侧边栏 */}
       <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
         <nav className="p-4 space-y-1">
           {tabs.map((tab) => (
@@ -41,17 +41,17 @@ export default function Home() {
           ))}
         </nav>
 
-        {/* Sidebar footer */}
+        {/* 侧边栏底部 */}
         <div className="mt-auto p-4 border-t border-gray-100">
           <div className="text-xs text-gray-400 space-y-1">
-            <p>Multi-Agent RAG v1.0</p>
+            <p>多智能体 RAG v1.0</p>
             <p>Qdrant + Neo4j + ES</p>
-            <p>BGE-Reranker Ready</p>
+            <p>BGE 重排已就绪</p>
           </div>
         </div>
       </aside>
 
-      {/* Main panel */}
+      {/* 主面板 */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {activeTab === 'chat' && (
           <Chat
